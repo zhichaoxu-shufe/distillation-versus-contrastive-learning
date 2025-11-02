@@ -1,0 +1,33 @@
+#!/bin/bash
+# by default HFTrainer uses linear scheduler
+
+DATASET=rlhn/rlhn-680K
+OUTPUT_DIR=${WORKSPACE_DIR}/models/model_rankgemma_2b_cl_rlhn
+TOKENIZER=google/recurrentgemma-2b
+MODEL_NAME_OR_PATH=google/recurrentgemma-2b
+
+export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+
+deepspeed --module tevatron.reranker.driver.train \
+--deepspeed deepspeed/ds_zero2_config.json \
+--output_dir $OUTPUT_DIR \
+--tokenizer_name $TOKENIZER \
+--model_name_or_path $MODEL_NAME_OR_PATH \
+--lora \
+--lora_target_modules all-linear \
+--save_steps 200 \
+--dataset_name $DATASET \
+--query_prefix "Query: " \
+--passage_prefix "Passage: " \
+--bf16 \
+--append_eos_token \
+--rerank_max_len 256 \
+--per_device_train_batch_size 4 \
+--gradient_accumulation_steps 4 \
+--gradient_checkpointing \
+--train_group_size 16 \
+--learning_rate 1e-4 \
+--num_train_epochs 1 \
+--logging_steps 10 \
+--warmup_steps 400 \
+--overwrite_output_dir 
